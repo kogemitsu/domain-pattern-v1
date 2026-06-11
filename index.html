@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ドメイン大文字・小文字全パターン一括生成ツール</title>
+    <style>
+        :root {
+            --bg-color: #f5f7fb;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --primary-color: #0ea5e9;
+            --primary-hover: #0284c7;
+            --border-color: #e5e7eb;
+            --success-color: #10b981;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 22px;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .description {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            background-color: #f8fafc;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin-bottom: 0;
+            cursor: pointer;
+            user-select: none;
+            font-weight: 500;
+            color: #475569;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-copy {
+            background-color: var(--success-color);
+            margin-top: 12px;
+        }
+
+        .btn-copy:hover {
+            background-color: #059669;
+        }
+
+        .toast {
+            display: none;
+            text-align: center;
+            padding: 10px;
+            background-color: #ecfdf5;
+            color: var(--success-color);
+            border: 1px solid #a7f3d0;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .info-badge {
+            display: inline-block;
+            background-color: #e0f2fe;
+            color: #0369a1;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>ドメイン大文字・小文字全パターン一括生成</h1>
+        <p class="description">複数アドレスに対応。ドメイン部分の大文字・小文字の全組み合わせを網羅出力します。</p>
+    </header>
+
+    <div class="card">
+        <div class="form-group">
+            <label for="inputEmails">元のメールアドレス（改行区切りで複数ペースト可）</label>
+            <textarea id="inputEmails" rows="6" placeholder="example@icloud.com&#10;test@IcLoUd.com"></textarea>
+        </div>
+
+        <div class="checkbox-group">
+            <input type="checkbox" id="excludeInputPattern" checked>
+            <label for="excludeInputPattern">入力した文字列パターン（重複）を除外する</label>
+        </div>
+
+        <button class="btn" onclick="generateDomainPatterns()">全パターンを生成する</button>
+    </div>
+
+    <div id="toast" class="toast">クリップボードにコピーしました！</div>
+
+    <div class="card" id="outputCard" style="display: none;">
+        <div id="patternCount" class="info-badge"></div>
+        <textarea id="outputEmails" rows="12" readonly></textarea>
+        <button class="btn btn-copy" onclick="copyToClipboard()">結果を一括コピーする</button>
+    </div>
+</div>
+
+<script>
+    function generateDomainPatterns() {
+        const inputText = document.getElementById('inputEmails').value;
+        const excludeInputPattern = document.getElementById('excludeInputPattern').checked;
+        
+        // 改行で分割し、空行を除外
+        const inputLines = inputText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+        
+        if (inputLines.length === 0) {
+            alert('元のメールアドレスを入力してください。');
+            return;
+        }
+
+        // 入力パターンを記憶しておくセット（除外判定用）
+        const originalSet = new Set(inputLines);
+        let results = [];
+
+        for (let email of inputLines) {
+            const atIndex = email.lastIndexOf('@');
+            if (atIndex === -1) continue; // @がない行はスキップ
+
+            const localPart = email.substring(0, atIndex);
+            const fullDomain = email.substring(atIndex + 1);
+
+            // ドメインを名前部分と拡張子（.com等）に分離
+            const dotIndex = fullDomain.indexOf('.');
+            let domainName = fullDomain;
+            let domainExt = '';
+
+            if (dotIndex !== -1) {
+                domainName = fullDomain.substring(0, dotIndex);
+                domainExt = fullDomain.substring(dotIndex);
+            }
+
+            const len = domainName.length;
+            if (len > 14) {
+                alert(`ドメイン名「${domainName}」が長すぎるため処理をスキップします（14文字まで）。`);
+                continue;
+            }
+
+            const totalPatterns = Math.pow(2, len);
+
+            // 1つのメアドに対して全ビット探索
+            for (let i = 0; i < totalPatterns; i++) {
+                let currentDomain = '';
+                for (let j = 0; j < len; j++) {
+                    const char = domainName.charAt(j);
+                    if ((i >> j) & 1) {
+                        currentDomain += char.toUpperCase();
+                    } else {
+                        currentDomain += char.toLowerCase();
+                    }
+                }
+                
+                const generatedEmail = `${localPart}@${currentDomain}${domainExt}`;
+
+                // チェックボックスがオン、かつ最初に入力されたリストに存在するパターンの場合はスキップ
+                if (excludeInputPattern && originalSet.has(generatedEmail)) {
+                    continue; 
+                }
+
+                results.push(generatedEmail);
+            }
+        }
+
+        // 画面への出力処理
+        const outputCard = document.getElementById('outputCard');
+        const outputTextarea = document.getElementById('outputEmails');
+        const patternCountBadge = document.getElementById('patternCount');
+
+        if (results.length > 0) {
+            patternCountBadge.textContent = `生成完了: 全 ${results.length} 件`;
+            outputTextarea.value = results.join('\n');
+            outputCard.style.display = 'block';
+            outputCard.scrollIntoView({ behavior: 'smooth' });
+        } else {
+            alert('生成されたアドレスがありません。（すべて除外された可能性があります）');
+            outputCard.style.display = 'none';
+        }
+    }
+
+    function copyToClipboard() {
+        const outputTextarea = document.getElementById('outputEmails');
+        outputTextarea.select();
+        navigator.clipboard.writeText(outputTextarea.value).then(() => {
+            const toast = document.getElementById('toast');
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        });
+    }
+</script>
+
+</body>
+</html>
